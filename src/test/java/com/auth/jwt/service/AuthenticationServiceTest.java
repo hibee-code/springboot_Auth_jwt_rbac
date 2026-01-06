@@ -1,0 +1,89 @@
+package com.auth.jwt.service;
+
+import com.auth.jwt.dto.AuthResponse;
+import com.auth.jwt.dto.LoginRequest;
+import com.auth.jwt.dto.RegisterRequest;
+import com.auth.jwt.entity.Role;
+import com.auth.jwt.entity.User;
+import com.auth.jwt.exception.UserAlreadyExistsException;
+import com.auth.jwt.repository.UserRepository;
+import com.auth.jwt.security.JwtUtil;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AuthenticationServiceTest {
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
+    private JwtUtil jwtUtil;
+    @Mock
+    private AuthenticationManager authenticationManager;
+
+    @InjectMocks
+    private AuthenticationService authenticationService;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(authenticationService, "jwtExpiration", 3600000L);
+    }
+
+    @Test
+    void shouldRegisterNewUser() {
+        RegisterRequest request = new RegisterRequest("test@example.com", "password123", "Test User");
+
+        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("hashedPassword");
+        when(jwtUtil.generateToken(any(User.class))).thenReturn("testToken");
+
+        AuthResponse response = authenticationService.register(request);
+
+        assertNotNull(response);
+        assertEquals("test@example.com", response.getEmail());
+        assertEquals("testToken", response.getToken());
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenRegisteringExistingEmail() {
+        RegisterRequest request = new RegisterRequest("existing@example.com", "password", "Name");
+        when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
+
+        assertThrows(UserAlreadyExistsException.class, () -> authenticationService.register(request));
+    }
+
+    @Test
+    void shouldAuthenticateUser() {
+        LoginRequest request = new LoginRequest("test@example.com", "password");
+        User user = User.builder()
+                .email("test@example.com")
+                .fullName("Test User")
+                .role(Role.USER)
+                .build();
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(jwtUtil.generateToken(user)).thenReturn("testToken");
+
+        AuthResponse response = authenticationService.authenticate(request);
+
+        assertNotNull(response);
+        assertEquals("testToken", response.getToken());
+        verify(authenticationManager).authenticate(any());
+    }
+}
