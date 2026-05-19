@@ -17,16 +17,10 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
-    /**
-     * Load user by username (email in our case)
-     * 
-     * @param username the email address
-     * @return UserDetails object
-     * @throws UsernameNotFoundException if user not found
-     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         return userRepository.findByEmail(username)
+                .map(UserPrincipal::fromUser)
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "User not found with email: " + username));
     }

@@ -155,7 +155,7 @@ curl -X POST http://localhost:8080/api/auth/register \
 curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "user@example.com",
+    "email": "user@example.com",mvn spring-boot:run
     "password": "password123"
   }'
 ```

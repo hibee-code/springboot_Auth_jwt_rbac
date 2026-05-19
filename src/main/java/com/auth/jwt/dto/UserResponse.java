@@ -1,6 +1,5 @@
 package com.auth.jwt.dto;
 
-import com.auth.jwt.entity.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /**
  * DTO for user profile response (sanitized, no password)
@@ -28,9 +28,12 @@ public class UserResponse {
     @Schema(description = "User's full name", example = "John Doe")
     private String fullName;
 
-    @Schema(description = "User's role", example = "USER")
-    private Role role;
+    @Schema(description = "User roles assigned to the account", example = "[ROLE_USER]")
+    private Set<String> roles;
 
     @Schema(description = "Account creation timestamp", example = "2024-01-06T13:21:49")
     private LocalDateTime createdAt;
+
+    @Schema(description = "Last successful login timestamp", example = "2024-01-08T11:20:30")
+    private LocalDateTime lastLoginAt;
 }

@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Controller for user management endpoints
- * Provides endpoints for user profile and admin operations
+ * Controller for user management endpoints.
+ * Provides endpoints for user profile and administration.
  */
 @RestController
 @RequestMapping("/api/users")
@@ -31,11 +31,8 @@ public class UserController {
 
     private final UserService userService;
 
-    /**
-     * Get current user's profile
-     */
     @GetMapping("/me")
-    @Operation(summary = "Get current user profile", description = "Retrieve the profile information of the currently authenticated user")
+    @Operation(summary = "Get current user profile", description = "Retrieve the profile information of the currently authenticated user.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Profile retrieved successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
             @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing JWT token", content = @Content(mediaType = "application/json"))
@@ -45,54 +42,43 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
-    /**
-     * Get all users (admin only)
-     */
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Get all users (Admin only)", description = "Retrieve a list of all registered users. Requires ADMIN role.")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @Operation(summary = "Get all users", description = "Retrieve a list of all registered users. Requires user management permission.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Users retrieved successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
             @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing JWT token", content = @Content(mediaType = "application/json")),
-            @ApiResponse(responseCode = "403", description = "Forbidden - Requires ADMIN role", content = @Content(mediaType = "application/json"))
+            @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions", content = @Content(mediaType = "application/json"))
     })
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         List<UserResponse> users = userService.getAllUsers();
         return ResponseEntity.ok(users);
     }
 
-    /**
-     * Get user by ID (admin only)
-     */
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Get user by ID (Admin only)", description = "Retrieve a specific user's information by their ID. Requires ADMIN role.")
+    @PreAuthorize("@securityService.canViewUser(authentication, #id)")
+    @Operation(summary = "Get user by ID", description = "Retrieve a specific user's information by their ID. Accessible by administrators and owners.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "User retrieved successfully", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
             @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing JWT token", content = @Content(mediaType = "application/json")),
-            @ApiResponse(responseCode = "403", description = "Forbidden - Requires ADMIN role", content = @Content(mediaType = "application/json")),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions", content = @Content(mediaType = "application/json")),
             @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "application/json"))
     })
-    public ResponseEntity<UserResponse> getUserById(
-            @Parameter(description = "User ID", required = true, example = "1") @PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUserById(@Parameter(description = "User ID", required = true, example = "1") @PathVariable Long id) {
         UserResponse user = userService.getUserById(id);
         return ResponseEntity.ok(user);
     }
 
-    /**
-     * Delete user (admin only)
-     */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Delete user (Admin only)", description = "Delete a user by their ID. Cannot delete your own account. Requires ADMIN role.")
+    @PreAuthorize("@securityService.canManageUser(authentication, #id)")
+    @Operation(summary = "Delete user", description = "Delete a user by their ID. Cannot delete your own account. Requires administrative permissions.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "User deleted successfully", content = @Content),
             @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing JWT token", content = @Content(mediaType = "application/json")),
-            @ApiResponse(responseCode = "403", description = "Forbidden - Requires ADMIN role or attempting to delete own account", content = @Content(mediaType = "application/json")),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions or attempting to delete own account", content = @Content(mediaType = "application/json")),
             @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "application/json"))
     })
-    public ResponseEntity<Void> deleteUser(
-            @Parameter(description = "User ID to delete", required = true, example = "1") @PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@Parameter(description = "User ID to delete", required = true, example = "1") @PathVariable Long id) {
         userService.deleteUser(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }

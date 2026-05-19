@@ -11,12 +11,14 @@ import lombok.NoArgsConstructor;
 
 /**
  * DTO for user registration request
+ * Supports both USER and ADMIN registration via single endpoint.
+ * If adminCode is provided and valid, user is registered as ADMIN; otherwise USER.
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "User registration request payload")
+@Schema(description = "User registration request payload. Provide adminCode to register as ADMIN.")
 public class RegisterRequest {
 
     @NotBlank(message = "Email is required")
@@ -32,4 +34,7 @@ public class RegisterRequest {
     @NotBlank(message = "Full name is required")
     @Schema(description = "User's full name", example = "John Doe", required = true)
     private String fullName;
+
+    @Schema(description = "Admin registration code (optional). Leave empty to register as USER.", example = "admin-secret-code")
+    private String adminCode;
 }

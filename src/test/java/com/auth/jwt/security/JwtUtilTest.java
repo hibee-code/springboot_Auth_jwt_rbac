@@ -21,6 +21,7 @@ class JwtUtilTest {
         jwtUtil = new JwtUtil();
         ReflectionTestUtils.setField(jwtUtil, "secretKey", secretKey);
         ReflectionTestUtils.setField(jwtUtil, "jwtExpiration", expiration);
+        jwtUtil.initializeSigningKey();
     }
 
     @Test

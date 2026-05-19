@@ -1,5 +1,6 @@
 package com.auth.jwt.filter;
 
+import com.auth.jwt.exception.InvalidTokenException;
 import com.auth.jwt.security.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -45,34 +46,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            // Extract JWT token
             final String jwt = authHeader.substring(7);
             final String userEmail = jwtUtil.extractUsername(jwt);
 
-            // If email exists and no authentication is set in context
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                // Load user details
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-                // Validate token
                 if (jwtUtil.isTokenValid(jwt, userDetails)) {
-                    // Create authentication token
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
                             userDetails.getAuthorities());
-
-                    // Set additional details
-                    authToken.setDetails(
-                            new WebAuthenticationDetailsSource().buildDetails(request));
-
-                    // Set authentication in security context
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    throw new InvalidTokenException("Invalid or expired JWT token");
                 }
             }
         } catch (Exception e) {
-            // Log error but don't stop filter chain
-            logger.error("Cannot set user authentication: {}", e);
+            logger.error("Cannot set user authentication", e);
+            throw new InvalidTokenException("Invalid JWT token");
         }
 
         filterChain.doFilter(request, response);

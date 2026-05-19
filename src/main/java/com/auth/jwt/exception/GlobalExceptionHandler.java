@@ -1,6 +1,7 @@
 package com.auth.jwt.exception;
 
 import com.auth.jwt.dto.ErrorResponse;
+import com.auth.jwt.exception.InvalidTokenException;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -122,16 +123,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handle JWT signature exception
+     * Handle invalid or revoked token exceptions
      */
-    @ExceptionHandler(SignatureException.class)
-    public ResponseEntity<ErrorResponse> handleSignatureException(
-            SignatureException ex, HttpServletRequest request) {
+    @ExceptionHandler({InvalidTokenException.class, SignatureException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidToken(
+            Exception ex, HttpServletRequest request) {
         ErrorResponse error = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.UNAUTHORIZED.value())
                 .error("Unauthorized")
-                .message("Invalid JWT signature")
+                .message("Invalid or expired token")
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);

@@ -1,8 +1,11 @@
 package com.auth.jwt.controller;
 
+import com.auth.jwt.entity.Permission;
 import com.auth.jwt.entity.Role;
+import com.auth.jwt.entity.RoleName;
 import com.auth.jwt.entity.User;
 import com.auth.jwt.repository.UserRepository;
+import java.util.Set;
 import com.auth.jwt.security.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,20 +44,28 @@ class UserControllerIntegrationTest {
     void setUp() {
         userRepository.deleteAll();
 
+        Role userRole = Role.builder()
+                .name(RoleName.ROLE_USER)
+                .permissions(Set.of(Permission.USER_READ, Permission.USER_WRITE))
+                .build();
         User user = User.builder()
                 .email("user@example.com")
                 .password(passwordEncoder.encode("password"))
                 .fullName("Regular User")
-                .role(Role.USER)
+                .roles(Set.of(userRole))
                 .build();
         userRepository.save(user);
         userToken = "Bearer " + jwtUtil.generateToken(user);
 
+        Role adminRole = Role.builder()
+                .name(RoleName.ROLE_ADMIN)
+                .permissions(Set.of(Permission.USER_READ, Permission.USER_WRITE, Permission.USER_DELETE, Permission.USER_MANAGE, Permission.ROLE_MANAGE))
+                .build();
         User admin = User.builder()
                 .email("admin@example.com")
                 .password(passwordEncoder.encode("password"))
                 .fullName("Admin User")
-                .role(Role.ADMIN)
+                .roles(Set.of(adminRole))
                 .build();
         userRepository.save(admin);
         adminToken = "Bearer " + jwtUtil.generateToken(admin);

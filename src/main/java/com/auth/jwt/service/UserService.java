@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Service for user management operations
- * Handles user profile retrieval and admin operations
+ * Service for user management operations.
+ * Handles profile retrieval and authorization-aware user administration.
  */
 @Service
 @RequiredArgsConstructor
@@ -23,11 +23,6 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    /**
-     * Get current authenticated user's profile
-     * 
-     * @return user response DTO
-     */
     public UserResponse getCurrentUserProfile() {
         String email = getCurrentUserEmail();
         User user = userRepository.findByEmail(email)
@@ -36,11 +31,6 @@ public class UserService {
         return mapToUserResponse(user);
     }
 
-    /**
-     * Get all users (admin only)
-     * 
-     * @return list of user response DTOs
-     */
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll()
                 .stream()
@@ -48,12 +38,6 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Get user by ID (admin only)
-     * 
-     * @param id user ID
-     * @return user response DTO
-     */
     public UserResponse getUserById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
@@ -61,16 +45,10 @@ public class UserService {
         return mapToUserResponse(user);
     }
 
-    /**
-     * Delete user by ID (admin only)
-     * 
-     * @param id user ID
-     */
     public void deleteUser(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        // Prevent deleting yourself
         String currentUserEmail = getCurrentUserEmail();
         if (user.getEmail().equals(currentUserEmail)) {
             throw new UnauthorizedAccessException("Cannot delete your own account");
@@ -79,24 +57,19 @@ public class UserService {
         userRepository.delete(user);
     }
 
-    /**
-     * Get current authenticated user's email
-     */
     private String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication.getName();
     }
 
-    /**
-     * Map User entity to UserResponse DTO
-     */
     private UserResponse mapToUserResponse(User user) {
         return UserResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
-                .role(user.getRole())
+                .roles(user.getRoles().stream().map(role -> role.getName().name()).collect(Collectors.toSet()))
                 .createdAt(user.getCreatedAt())
+                .lastLoginAt(user.getLastLoginAt())
                 .build();
     }
 }
